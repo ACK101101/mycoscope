@@ -38,6 +38,27 @@ const unresolvableSyntax = [
         message:
             "Reflect enables indirect calls the graph cannot follow. Call the function directly.",
     },
+    {
+        // Reject imports with no bindings, such as import "./setup.ts".
+        // No named reference records the dependency, so only the import statement would.
+        selector: "ImportDeclaration[specifiers.length=0]",
+        message:
+            "Side-effect imports create a dependency that no named reference records. Import a named export and use it.",
+    },
+    {
+        // Reject function overload signatures and ambient function declarations.
+        // The parser represents both as TSDeclareFunction.
+        selector: "TSDeclareFunction",
+        message:
+            "Overloads give one name several declarations. Use a union type, a generic, or separate named functions.",
+    },
+    {
+        // Reject method and constructor overload signatures.
+        // Abstract methods use TSAbstractMethodDefinition and stay allowed.
+        selector: "MethodDefinition > TSEmptyBodyFunctionExpression",
+        message:
+            "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
+    },
 ];
 
 export default defineConfig(

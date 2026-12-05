@@ -130,3 +130,144 @@ void test("Object member access is allowed", async () => {
     );
     assertDiagnosticsMatch(diagnostics, []);
 });
+
+void test("a side-effect import is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "ImportDeclaration[specifiers.length=0]",
+        'import "./clean.ts";\n',
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 1,
+            column: 1,
+            text: 'import "./clean.ts";',
+            message:
+                "Side-effect imports create a dependency that no named reference records. Import a named export and use it.",
+        },
+    ]);
+});
+
+void test("an import with an empty binding list is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "ImportDeclaration[specifiers.length=0]",
+        'import {} from "./clean.ts";\n',
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 1,
+            column: 1,
+            text: 'import {} from "./clean.ts";',
+            message:
+                "Side-effect imports create a dependency that no named reference records. Import a named export and use it.",
+        },
+    ]);
+});
+
+void test("an import with a binding is allowed", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "ImportDeclaration[specifiers.length=0]",
+        'import { f } from "./clean.ts"; f();',
+    );
+    assertDiagnosticsMatch(diagnostics, []);
+});
+
+void test("function overload signatures are reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "TSDeclareFunction",
+        "export function f(a: string): string;\nexport function f(a: number): number;\nexport function f(a: string | number): string | number {\n    return a;\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 1,
+            column: 8,
+            text: "function f(a: string): string;",
+            message:
+                "Overloads give one name several declarations. Use a union type, a generic, or separate named functions.",
+        },
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 2,
+            column: 8,
+            text: "function f(a: number): number;",
+            message:
+                "Overloads give one name several declarations. Use a union type, a generic, or separate named functions.",
+        },
+    ]);
+});
+
+void test("a function with one implementation is allowed", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "TSDeclareFunction",
+        "export function f(a: string | number): string | number {\n    return a;\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, []);
+});
+
+void test("method overload signatures are reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "MethodDefinition > TSEmptyBodyFunctionExpression",
+        "export class C {\n    m(a: string): string;\n    m(a: number): number;\n    m(a: string | number): string | number {\n        return a;\n    }\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 2,
+            column: 6,
+            text: "(a: string): string;",
+            message:
+                "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
+        },
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 3,
+            column: 6,
+            text: "(a: number): number;",
+            message:
+                "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
+        },
+    ]);
+});
+
+void test("constructor overload signatures are reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "MethodDefinition > TSEmptyBodyFunctionExpression",
+        "export class C {\n    constructor(a: string);\n    constructor(a: number);\n    constructor(a: string | number) {\n        void a;\n    }\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 2,
+            column: 16,
+            text: "(a: string);",
+            message:
+                "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
+        },
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 3,
+            column: 16,
+            text: "(a: number);",
+            message:
+                "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
+        },
+    ]);
+});
+
+void test("an implemented method and an abstract method are allowed", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "MethodDefinition > TSEmptyBodyFunctionExpression",
+        "export abstract class C {\n    abstract n(): void;\n    m(a: string | number): string | number {\n        return a;\n    }\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, []);
+});
