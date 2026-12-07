@@ -271,3 +271,65 @@ void test("an implemented method and an abstract method are allowed", async () =
     );
     assertDiagnosticsMatch(diagnostics, []);
 });
+
+void test("a function declaration inside a function is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        ":function FunctionDeclaration",
+        "export function outer(): number {\n    function inner(): number { return 1; }\n    return inner();\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 2,
+            column: 5,
+            text: "function inner(): number { return 1; }",
+            message:
+                "Nested function declarations share a name scope with their parent. Move the function to module level and pass its inputs as parameters.",
+        },
+    ]);
+});
+
+void test("a function declaration inside a method is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        ":function FunctionDeclaration",
+        "export class C {\n    m(): number {\n        function inner(): number { return 1; }\n        return inner();\n    }\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 3,
+            column: 9,
+            text: "function inner(): number { return 1; }",
+            message:
+                "Nested function declarations share a name scope with their parent. Move the function to module level and pass its inputs as parameters.",
+        },
+    ]);
+});
+
+void test("a function declaration inside an arrow function is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        ":function FunctionDeclaration",
+        "export const f = (): number => {\n    function inner(): number { return 1; }\n    return inner();\n};\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 2,
+            column: 5,
+            text: "function inner(): number { return 1; }",
+            message:
+                "Nested function declarations share a name scope with their parent. Move the function to module level and pass its inputs as parameters.",
+        },
+    ]);
+});
+
+void test("module-level functions and arrow callbacks are allowed", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        ":function FunctionDeclaration",
+        "export function a(xs: readonly number[]): readonly number[] {\n    return xs.map((x): number => b(x));\n}\nfunction b(x: number): number { return x; }\n",
+    );
+    assertDiagnosticsMatch(diagnostics, []);
+});
