@@ -59,6 +59,13 @@ const unresolvableSyntax = [
         message:
             "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
     },
+    {
+        // Reject function declarations inside any function, method, or arrow function.
+        // The graph identifies a function by file path and name, which a nested name would not make unique.
+        selector: ":function FunctionDeclaration",
+        message:
+            "Nested function declarations share a name scope with their parent. Move the function to module level and pass its inputs as parameters.",
+    },
 ];
 
 export default defineConfig(
