@@ -271,3 +271,65 @@ void test("an implemented method and an abstract method are allowed", async () =
     );
     assertDiagnosticsMatch(diagnostics, []);
 });
+
+void test("a type predicate is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "TSTypePredicate",
+        'export function isString(x: unknown): x is string {\n    return typeof x === "string";\n}\n',
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 1,
+            column: 39,
+            text: "x is string",
+            message:
+                "A type predicate is an unchecked claim, like a type assertion. Narrow inline with typeof, in, or a discriminant, or document the exception with a described eslint-disable.",
+        },
+    ]);
+});
+
+void test("an assertion function is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "TSTypePredicate",
+        "export function assertString(x: unknown): asserts x is string {\n    void x;\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 1,
+            column: 43,
+            text: "asserts x is string",
+            message:
+                "A type predicate is an unchecked claim, like a type assertion. Narrow inline with typeof, in, or a discriminant, or document the exception with a described eslint-disable.",
+        },
+    ]);
+});
+
+void test("a this predicate is reported", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "TSTypePredicate",
+        "export class C {\n    isC(): this is C {\n        return true;\n    }\n}\n",
+    );
+    assertDiagnosticsMatch(diagnostics, [
+        {
+            id: "no-restricted-syntax",
+            severity: 2,
+            line: 2,
+            column: 12,
+            text: "this is C",
+            message:
+                "A type predicate is an unchecked claim, like a type assertion. Narrow inline with typeof, in, or a discriminant, or document the exception with a described eslint-disable.",
+        },
+    ]);
+});
+
+void test("an inline typeof narrowing and a boolean return are allowed", async () => {
+    const diagnostics = await lintSyntaxRestriction(
+        "TSTypePredicate",
+        'export function f(x: unknown): boolean {\n    return typeof x === "string";\n}\nexport function g(x: unknown): number {\n    if (typeof x === "number") {\n        return x;\n    }\n    return 0;\n}\n',
+    );
+    assertDiagnosticsMatch(diagnostics, []);
+});
