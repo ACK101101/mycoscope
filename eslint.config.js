@@ -59,6 +59,13 @@ const unresolvableSyntax = [
         message:
             "Overloads give one name several declarations. Use a union type, a generic, or separate named methods.",
     },
+    {
+        // Reject type predicates and assertion functions, such as x is T and asserts x is T.
+        // TypeScript does not check that the body implies the predicate, so each one is an unchecked claim like a type assertion.
+        selector: "TSTypePredicate",
+        message:
+            "A type predicate is an unchecked claim, like a type assertion. Narrow inline with typeof, in, or a discriminant, or document the exception with a described eslint-disable.",
+    },
 ];
 
 export default defineConfig(
